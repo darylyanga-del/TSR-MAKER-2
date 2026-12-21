@@ -146,6 +146,7 @@ html.locked header,html.locked main,html.locked #bar{visibility:hidden}
  <input type="file" id="idFile" accept="image/*" hidden><span class="hint">Saved on this device only and included in Export backup.</span></div>
  <label class="f">Engineer name<input type="text" id="s_name"></label><label class="f">Contact no.<input type="tel" id="s_contact"></label><label class="f">Email<input type="email" id="s_email"></label><label class="f">Initials (certificate no.)<input type="text" id="s_ini"></label>
  <div class="sig"><span class="hint"><b>My signature</b> — placed automatically on the TSR, SAP report and stickers</span><canvas data-sig="sigSvc" data-locked></canvas><div class="bar"><button class="sm" data-sign="sigSvc" style="background:#484848;color:#fff">&#9997; Tap to sign</button><button class="sm" data-sigundo="sigSvc">Undo</button><button class="sm danger" data-sigclear="sigSvc">Clear</button><span class="hint" id="sh_sigSvc"></span></div></div>
+ <h3 style="margin:14px 0 6px">PDF layout — defaults</h3><label class="f">Recommendations placement<select id="s_recpos"><option value="box">Original — bottom box beside Remarks</option><option value="side">Beside Scope of work (right half)</option></select></label>
  <h3 style="margin:14px 0 6px">Email to customer — defaults</h3><label class="f">CC (comma-separated)<input type="text" id="s_cc" inputmode="email" autocomplete="off" placeholder="boss@shimadzu.com.ph, me@shimadzu.com.ph"></label><label class="f">Subject<input type="text" id="s_sub"></label><label class="f">Body<textarea id="s_body" style="min-height:190px"></textarea></label><span class="hint">Placeholders: {customer} {client} {tsr} {equipment} {model} {serial} {date} {engineer} {contact} {certno} {certificate} {remarks} {recommendations}. Certificate numbers, Remarks and Recommendations (when filled in) are added to the email automatically unless you place {certificate} / {remarks} / {recommendations} yourself.</span>
  <h3 style="margin:14px 0 6px">App lock (PIN)</h3><div class="hint" id="pinStatus"></div>
  <div class="row2"><label class="f">New PIN (4-6 digits)<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" id="pin1" autocomplete="new-password"></label><label class="f">Repeat PIN<input type="password" inputmode="numeric" pattern="[0-9]*" maxlength="6" id="pin2" autocomplete="new-password"></label></div>
@@ -235,7 +236,7 @@ function blank(){return{id:uid(),tsr:"",client:"",address:"",reqBy:"",dept:"",mo
  date1:today(),start1:"",end1:"",date2:"",start2:"",end2:"",fee:"",fee2:"",total:"",total2:"",
  svcName:settings.name,svcContact:settings.contact,svcEmail:settings.email,iv:{},
  ackName:"",ackDT:"",ackContact:"",ackEmail:"",sigAck:[],
- incPM:true,incCal:false,code:"",pmDate:"",nextPM:"",calDate:"",calDue:"",
+ incPM:false,incCal:false,code:"",pmDate:"",nextPM:"",calDate:"",calDue:"",
  incSAP:false,stkPM:true,stkCal:false,stkInst:false,stkOQ:false,stkTag:"",stkDate:"",stkPerf:"",stkDuePM:"",stkDueCal:"",stkDueInst:"",stkDueOQ:"",
  sapNote:"",sapInv:"",custPO:"",distPO:"",sapCust:"",sapSite:"",sapDept:"",sapDist:"",sapModel:"",sapSerial:"",sapComments:"",sapEng:"",sapCustName:"",sapAcceptDate:"",sapDoneDate:"",stampImg:null}}
 let S=Object.assign(blank(),LS.get("tsr.current",{}));
@@ -262,7 +263,7 @@ form.innerHTML=
   `<h3>Service category</h3>`+cbs(CAT_CB)+field("Others — type your own category","t:text_104onss",{ph:"e.g. Software upgrade, relocation, training…",hint:"Prints on the “Others” line exactly as you type it. Long text wraps to two lines. Ticks “Others” automatically."})+
   field("Complaint / reported trouble","complaint")+
   field("Scope of work","scope",{type:"area",hint:'<span id="scopeInfo"></span>'})+
-  field("Remarks","remarks",{type:"area",small:1,hint:'<span id="remInfo"></span>'})+field("Recommendations","recs",{type:"area",small:1,hint:'<span id="recInfo"></span>'}),true)+
+  field("Remarks","remarks",{type:"area",small:1,hint:'<span id="remInfo"></span>'})+field("Recommendations","recs",{type:"area",small:1,hint:'<span id="recInfo"></span>'})+`<label class="f">Recommendations placement on the PDF<select data-k="recPos"><option value="">Use my default (⚙︎ My defaults)</option><option value="box">Original — bottom box beside Remarks (4 lines)</option><option value="side">Beside Scope of work — right half, frees up Remarks</option></select></label><span class="hint">“Beside Scope of work” prints Recommendations to the right of the Scope of work text, so Scope of work wraps in the left half only.</span>`,true)+
  sec("3 · Submitted original documents",
   `<div class="cbs">${DOC_ROWS.map(([id,l,t])=>`<div style="display:grid;gap:6px"><label class="cb"><input type="checkbox" data-cb="${id}"> ${l}</label>${t?`<input type="text" data-k="t:${t}" placeholder="${l} no. / note" autocapitalize="characters" style="min-height:38px">`:""}</div>`).join("")}</div>`+
   `<span class="hint">PM certificates / Calibration certificate are ticked automatically when those pages are included.</span>`)+
@@ -316,6 +317,7 @@ function syncUI(){
  DUE_KEYS.forEach(k=>{if(S[k]&&ivOf(S,k)!=="custom"){S.iv=S.iv||{};S.iv[k]="custom"}});
  $$("[data-iv]").forEach(el=>el.value=ivOf(S,el.dataset.iv));
  $$("[data-k]").forEach(el=>{if(document.activeElement!==el){const v=getVal(el.dataset.k);el.value=el.hasAttribute("data-date")?fmtLong(v):v;if(el.hasAttribute("data-date"))el.classList.remove("bad")}});
+ S.cb=S.cb||{};S.cb.checkbox_92trcv=!!S.incPM;S.cb.checkbox_88yplb=!!S.incCal;
  $$("[data-cb]").forEach(el=>el.checked=!!S.cb[el.dataset.cb]);
  $$("[data-flag]").forEach(el=>el.checked=!!S[el.dataset.flag]);
  const a=auto();DATE_AUTO.forEach(k=>{const el=$("#f_"+k);if(el&&!S[k]&&document.activeElement!==el)el.value=el.hasAttribute("data-date")?fmtLong(a[k]):(a[k]||"")});
@@ -332,6 +334,7 @@ const onForm=e=>{const t=e.target;S.iv=S.iv||{};
   if(DUE_KEYS.includes(t.dataset.k)&&v)S.iv[t.dataset.k]="custom";
   if(t.dataset.k==="t:text_104onss"&&v.trim())S.cb.checkbox_15kykz=true;}
   if(t.dataset.cb)S.cb[t.dataset.cb]=t.checked;if(t.dataset.flag)S[t.dataset.flag]=t.checked;
+  if(t.dataset.cb==="checkbox_92trcv")S.incPM=t.checked;if(t.dataset.cb==="checkbox_88yplb")S.incCal=t.checked;
   const keepCustom=k=>DUE_KEYS.includes(k)&&ivOf(S,k)==="custom";
   if(t.dataset.k==="date1")DATE_AUTO.forEach(k=>{if(!keepCustom(k))S[k]=""});if(t.dataset.k==="stkDate")["stkDuePM","stkDueCal","stkDueInst","stkDueOQ"].forEach(k=>{if(!keepCustom(k))S[k]=""});
   syncUI();persist()};
@@ -406,7 +409,7 @@ function clean(t){return String(t==null?"":t).replace(/\u20B1\s*/g,"PHP ").repla
 function wrapText(font,text,fs,maxW){const out=[];for(const para of clean(text).split(/\r\n|\r|\n/)){let cur="";for(let w of para.split(" ")){const t=cur?cur+" "+w:w;if(font.widthOfTextAtSize(t,fs)<=maxW){cur=t;continue}
   if(cur){out.push(cur);cur=""}while(font.widthOfTextAtSize(w,fs)>maxW&&w.length>1){let k=w.length;while(k>1&&font.widthOfTextAtSize(w.slice(0,k),fs)>maxW)k--;out.push(w.slice(0,k));w=w.slice(k)}cur=w}out.push(cur)}
  while(out.length&&out[out.length-1]==="")out.pop();return out}
-const G=(name,p,occ=0)=>{const a=(SCHEMA[name]||[]).filter(e=>e.p===p);return a[occ]};
+const G=(name,p,occ=0)=>{const q=p>=10?0:p;const a=(SCHEMA[name]||[]).filter(e=>e.p===q);return a[occ]};
 const tsrNum=st=>String(st.tsr||"").toUpperCase().replace(/^TSR\s*#?\s*/,"").trim();
 const tsrFullOf=st=>tsrNum(st)||"";
 const ivOf=(st,k)=>(st.iv&&st.iv[k])||String(DUE_DEF[k]);
@@ -435,7 +438,7 @@ async function buildPdf(st){
  function tick(name,p,occ=0){const e=G(name,p,occ);if(!e)return;const[x0,y0,x1,y1]=e.r,W=x1-x0,H=y1-y0,pg=pages[p];const s=Math.min(W,H),cx=x0+W/2,cy=y0+H/2;const P=(u,v)=>({x:cx+(u-.5)*s,y:cy+(v-.5)*s});
   const o={thickness:Math.max(1,s*0.17),color:ink,lineCap:1};pg.drawLine({start:P(.2,.5),end:P(.42,.2),...o});pg.drawLine({start:P(.42,.2),end:P(.9,.95),...o})}
  /* fixed-leading multiline (Scope / Remarks) */
- function multi(name,text,p,o){const e=G(name,p,0),[x0,y0,x1,y1]=e.r,W=x1-x0;let fs=o.fs,lead=o.lead;let lines=wrapText(F,text,fs,W-4);
+ function multi(name,text,p,o){const e=G(name,p,0),[x0,y0,x1,y1]=e.r,W=(o.R?Math.min(x1,o.R):x1)-x0;let fs=o.fs,lead=o.lead;let lines=wrapText(F,text,fs,W-4);
   const cap=()=>Math.floor((o.firstBase-(y0+o.bottomPad))/lead)+1;
   while(lines.length>cap()&&fs>o.minFs){fs-=0.5;lead=o.fixedLead?o.lead:fs*1.15;lines=wrapText(F,text,fs,W-4)}
   const n=cap();const shown=lines.slice(0,n),rest=lines.slice(n);shown.forEach((l,i)=>{if(l)pages[p].drawText(l,{x:x0+2,y:o.firstBase-i*lead,size:fs,font:F,color:ink})});return rest}
@@ -448,8 +451,8 @@ async function buildPdf(st){
   let w=bw,h=w*s.h/s.w;if(h>bh){h=bh;w=h*s.w/s.h}pages[p].drawImage(img,{x:bx0+(bw-w)/2,y:by0+(bh-h)/2,width:w,height:h})}
 
  /* ---- page 1: TSR ---- */
- const T=P_TSR;
- put("TSR NO",tsrFull,T);put("CLIENT",UP(st,"client"),T);put("Address",UP(st,"address"),T);put("CustomeSignatory",UP(st,"reqBy"),T);put("Department",UP(st,"dept"),T);
+async function drawTSR(T,o){
+ put("TSR NO",o.label,T);put("CLIENT",UP(st,"client"),T);put("Address",UP(st,"address"),T);put("CustomeSignatory",UP(st,"reqBy"),T);put("Department",UP(st,"dept"),T);
  put("EQPT MODEL",UP(st,"model"),T);put("SERIAL",UP(st,"serial"),T);put("text_4hddy",UP(st,"acc"),T);put("text_8gmrs",UP(st,"accSerial"),T);
  const cb=Object.assign({},st.cb);if(st.incPM)cb.checkbox_92trcv=true;if(st.incCal)cb.checkbox_88yplb=true;
  for(const[k,v]of Object.entries(cb))if(v&&G(k,T))tick(k,T);
@@ -458,23 +461,36 @@ async function buildPdf(st){
    if(F.widthOfTextAtSize(oth,one)<=x1-x0-5)put("text_104onss",oth,T,0,{fs:one});else cell([x0,y0-OTH_PAD,x1,y1+OTH_PAD_TOP],oth,T,{fs:9.5,minFs:6.5})}}
  for(const[,,t]of DOC_ROWS)if(t)put(t,String(st.txt[t]||"").toUpperCase(),T);
  put("text_20xvhc",st.complaint,T);
- const rest=multi("Solution",st.scope||"",T,{fs:11.5,lead:13.14,fixedLead:true,firstBase:563.2,bottomPad:8,minFs:9});
+ const side=(st.recPos||settings.recPos||"box")==="side"&&clean(o.recs||"").trim();
+ let splitX=326;if(side){const mw=Math.max(0,...clean(o.scope||"").split(/\r\n|\r|\n/).map(l=>F.widthOfTextAtSize(l,11.5)));splitX=Math.round(Math.min(330,Math.max(250,29.1+mw+14)))}
+ const rest=multi("Solution",o.scope||"",T,{fs:11.5,lead:13.14,fixedLead:true,firstBase:563.2,bottomPad:8,minFs:9,R:side?splitX:0});
+ let recRest=[];
+ if(side){const e=G("Solution",T,0),y0=e.r[1],cap=Math.floor((563.2-(y0+8))/13.14)+1,SX=splitX+10,SW=568-SX;let fs=10.5,ls=wrapText(F,o.recs,fs,SW);while(ls.length>cap-1&&fs>7.5){fs-=.5;ls=wrapText(F,o.recs,fs,SW)}
+  pages[T].drawText(o.recHead,{x:SX,y:563.2,size:9.5,font:FB,color:ink});
+  ls.slice(0,cap-1).forEach((l,i)=>{if(l)pages[T].drawText(l,{x:SX,y:563.2-(i+1)*13.14,size:fs,font:F,color:ink})});recRest=ls.slice(cap-1)}
  const colRows=(text,c)=>{text=clean(text).replace(/\s*[\r\n]+\s*/g," ").trim();if(!text)return false;const B=[298.117,285.472,273.009,260.49],n=B.length;let fs=11;
   const lay=f=>{const words=text.split(" ");let a="",k=0;for(;k<words.length;k++){const t=a?a+" "+words[k]:words[k];if(F.widthOfTextAtSize(t,f)>c.R-c.x1)break;a=t}
    if(!a&&words.length){a=words[0];k=1}const rest=words.slice(k).join(" ");return[a].concat(rest?wrapText(F,rest,f,c.R-c.xL):[])};
   let lines=lay(fs);while(lines.length>n&&fs>8){fs-=0.5;lines=lay(fs)}
   let cut=false;if(lines.length>n){cut=true;lines=lines.slice(0,n);let l=lines[n-1];while(l.length>1&&F.widthOfTextAtSize(l+"…",fs)>c.R-c.xL)l=l.slice(0,-1);lines[n-1]=l+"…"}
   lines.forEach((l,k)=>{if(l)pages[T].drawText(l,{x:k?c.xL:c.x1,y:B[k]+1.7,size:fs,font:F,color:ink})});return cut};
- const cutRem=colRows(st.remarks||"",{x1:66.5,xL:13.8,R:276}),cutRec=colRows(st.recs||"",{x1:388,xL:286,R:582});
- if(cutRem)warnings.push("Remarks are longer than the four lines and were cut — move the extra text into Scope of work.");
- if(cutRec)warnings.push("Recommendations are longer than the four lines and were cut — move the extra text into Scope of work.");
+ const cutRem=colRows(o.remarks||"",{x1:66.5,xL:13.8,R:276}),cutRec=side?false:colRows(o.recs||"",{x1:388,xL:286,R:582});
+ if(cutRem&&!o.cont)warnings.push("Remarks are longer than the four lines and were cut — move the extra text into Scope of work.");
+ if(cutRec&&!o.cont)warnings.push("Recommendations are longer than the four lines and were cut — move the extra text into Scope of work.");
  put("DATE",fmtDate(st.date1),T);put("TimeStart0",fmtTime(st.start1),T);put("TimeEnd1",fmtTime(st.end1),T);
  put("DateOfService2",fmtDate(st.date2),T);put("TimeStart2",fmtTime(st.start2),T);put("TimeEnd2",fmtTime(st.end2),T);
- put("text_77lwvo",UP(st,"fee"),T);put("text_79zgey",UP(st,"fee2"),T);put("text_78zlsk",UP(st,"total"),T);put("text_80zjkp",UP(st,"total2"),T);
+ if(!o.cont){put("text_77lwvo",UP(st,"fee"),T);put("text_79zgey",UP(st,"fee2"),T);put("text_78zlsk",UP(st,"total"),T);put("text_80zjkp",UP(st,"total2"),T)}
  const nmSvc=put("ENGR",UP(st,"svcName"),T);put("text_97jvzi",st.svcContact,T);put("text_98xahz",st.svcEmail,T);
  const nmAck=put("CustomerSignatory",UP(st,"ackName"),T);put("text_102kutj",st.ackDT,T);put("ContactNumber",st.ackContact,T);put("EmailAdrdress",st.ackEmail,T);
- {const L=Math.max(nmSvc?nmSvc.x+nmSvc.w+6:120,120),R=279;await placeSigAt(svcStrokes(),T,{cx:(L+R)/2,y0:69,y1:108,L,R,maxW:R-L,minW:R-L})}
- {const ne=nmAck?nmAck.x+nmAck.w+6:0,L=422,clash=ne>418;await placeSigAt(st.sigAck||[],T,{cx:(L+576)/2,left:1,bottom:1,y0:clash?nmAck.top-2:70,y1:113,L,R:576,maxW:576-L,minW:576-L})}
+ if(!o.cont){const L=Math.max(nmSvc?nmSvc.x+nmSvc.w+6:120,120),R=279;await placeSigAt(svcStrokes(),T,{cx:(L+R)/2,y0:69,y1:108,L,R,maxW:R-L,minW:R-L})}
+ if(!o.cont){const ne=nmAck?nmAck.x+nmAck.w+6:0,L=422,clash=ne>418;await placeSigAt(st.sigAck||[],T,{cx:(L+576)/2,left:1,bottom:1,y0:clash?nmAck.top-2:70,y1:113,L,R:576,maxW:576-L,minW:576-L})}
+ return{rest,recRest}}
+ const tdoc=await PDFDocument.load(b64ToBytes(TEMPLATE_B64));
+ const A0=await drawTSR(P_TSR,{label:tsrFull,scope:st.scope||"",recs:st.recs||"",remarks:st.remarks||"",recHead:"RECOMMENDATIONS:",cont:false});
+ const extraTSR=[];let cur=A0;
+ while((cur.rest.length||cur.recRest.length)&&extraTSR.length<4){const n=extraTSR.length+1;const[cp]=await doc.copyPages(tdoc,[0]);pages[10+n]=cp;extraTSR.push(cp);
+  cur=await drawTSR(10+n,{label:`${tsrFull}-${String.fromCharCode(65+n)}`,scope:cur.rest.join("\n"),recs:cur.recRest.join("\n"),remarks:"",recHead:"RECOMMENDATIONS (cont.):",cont:true})}
+ if(cur.rest.length)warnings.push("Scope of work is extremely long; the end was cut.");if(cur.recRest.length)warnings.push("Recommendations are extremely long; the end was cut.");
 
  /* ---- SAP Installation Completion Report ---- */
  if(st.incSAP){const S1=P_SAP,v=k=>String(st[k]||"");
@@ -501,14 +517,9 @@ async function buildPdf(st){
  if(st.incCal){cert("CODE",code+"-CAL",P_CAL,{q:0,x1:543});await certSig(P_CAL,common(P_CAL));cert("DATE",fmtDate(eff(st,"calDate")),P_CAL);cert("DUE DATE CAL",fmtDate(eff(st,"calDue")),P_CAL)}
  if(!st.incCal)doc.removePage(P_CAL);if(!st.incPM)doc.removePage(P_PM);if(!st.incSAP)doc.removePage(P_SAP);
 
- /* ---- continuation page for long scope of work ---- */
- if(rest.length){const pg=doc.insertPage(1,[595,841]);let y=800;const L=(t,x,yy,s,f)=>pg.drawText(t,{x,y:yy,size:s,font:f||F,color:ink});
-  L("TECHNICAL SERVICE REPORT - SCOPE OF WORK (CONTINUED)",30,y,12,FB);y-=16;L(`${tsrFull}   ${clean(UP(st,"client"))}`,30,y,10);y-=8;
-  pg.drawLine({start:{x:30,y},end:{x:565,y},thickness:.6,color:rgb(.4,.4,.4)});y-=20;let idx=0;
-  while(idx<rest.length&&y>=50){L(rest[idx],30,y,11);y-=14;idx++}
-  if(idx<rest.length)warnings.push("Scope of work is extremely long; the end was cut.")}
+ extraTSR.forEach((cp,i)=>doc.insertPage(1+i,cp));
  doc.setTitle(`TSR ${tsrFull}`.trim());doc.setAuthor(clean(st.svcName||"Shimadzu Philippines Corporation"));doc.setProducer("TSR Maker");doc.setCreator("TSR Maker");
- const bytes=await doc.save();return{bytes,warnings,extraPages:rest.length?1:0}}
+ const bytes=await doc.save();return{bytes,warnings,extraPages:extraTSR.length}}
 
 /* ============ sticker PNGs ============ */
 const STICKERS=[{flag:"stkPM",due:"stkDuePM",tag:"PM"},{flag:"stkCal",due:"stkDueCal",tag:"CAL-OQ"},{flag:"stkInst",due:"stkDueInst",tag:"INSTALLATION"},{flag:"stkOQ",due:"stkDueOQ",tag:"INSTALL-OQ"}];
@@ -530,7 +541,7 @@ async function buildStickers(st,only){
 
 /* ============ UI: info ============ */
 function updateInfo(){const s=$("#scopeInfo"),r=$("#remInfo");if(s)s.textContent=S.scope&&S.scope.length>1400?"Long text continues on an extra page automatically.":"About 19 lines fit on the form; more continues on an extra page.";
- if(r)r.textContent="Shown on the left half of the form — about 3–4 short lines fit.";const r2=$("#recInfo");if(r2)r2.textContent="Shown on the right half of the form — about 3–4 short lines fit.";}
+ if(r)r.textContent="Shown on the left half of the form — about 3–4 short lines fit.";const r2=$("#recInfo");if(r2)r2.textContent=(S.recPos||settings.recPos||"box")==="side"?"Printed beside Scope of work (right half) — about 18 short lines fit.":"Shown on the right half of the form — about 3–4 short lines fit.";}
 
 function ask(msg){return new Promise(res=>{const d=$("#dlgAsk");$("#askMsg").textContent=msg;const done=v=>{d.close();res(v)};$("#askYes").onclick=()=>done(true);$("#askNo").onclick=()=>done(false);d.showModal()})}
 /* ============ drafts ============ */
@@ -637,9 +648,9 @@ $("#btnDrafts").onclick=()=>{listDrafts();listTemplates();$("#dlgDrafts").showMo
 $("#save").onclick=saveDraft;
 $("#btnNew").onclick=async()=>{if(await ask("Start a new report? The current one stays in Saved only if you saved it.")){S=blank();LS.set("tsr.current",S);syncUI();window.scrollTo(0,0)}};
 $$("[data-close]").forEach(b=>b.onclick=()=>b.closest("dialog").close());
-$("#btnSet").onclick=()=>{$("#s_name").value=settings.name||"";$("#s_contact").value=settings.contact||"";$("#s_email").value=settings.email||"";$("#s_ini").value=settings.initials||"";$("#s_cc").value=settings.mailCc||"";$("#s_equip").value=eqCustom().join("\n");$("#s_models").value=LK.model.custom().join("\n");$("#s_accs").value=LK.acc.custom().join("\n");$("#s_sub").value=settings.mailSub||"";$("#s_body").value=settings.mailBody||"";
+$("#btnSet").onclick=()=>{$("#s_name").value=settings.name||"";$("#s_contact").value=settings.contact||"";$("#s_email").value=settings.email||"";$("#s_ini").value=settings.initials||"";$("#s_cc").value=settings.mailCc||"";$("#s_equip").value=eqCustom().join("\n");$("#s_models").value=LK.model.custom().join("\n");$("#s_accs").value=LK.acc.custom().join("\n");$("#s_sub").value=settings.mailSub||"";$("#s_body").value=settings.mailBody||"";$("#s_recpos").value=settings.recPos==="side"?"side":"box";
  $("#dlgSet").showModal();requestAnimationFrame(()=>{pads.sigSvc.size()})};
-$("#dlgSet").addEventListener("close",()=>{settings=Object.assign({},settings,{name:$("#s_name").value.toUpperCase(),contact:$("#s_contact").value,email:$("#s_email").value,initials:$("#s_ini").value.toUpperCase(),mailCc:$("#s_cc").value.trim(),mailSub:$("#s_sub").value,mailBody:$("#s_body").value});LS.set("tsr.settings",settings);LS.set("tsr.equip",[...new Set($("#s_equip").value.split(/\n/).map(eqNorm).filter(x=>x&&!EQ_BUILTIN.includes(x)))]);eqRender();LK.model.setCustom($("#s_models").value.split(/\n/));LK.acc.setCustom($("#s_accs").value.split(/\n/));
+$("#dlgSet").addEventListener("close",()=>{settings=Object.assign({},settings,{name:$("#s_name").value.toUpperCase(),contact:$("#s_contact").value,email:$("#s_email").value,initials:$("#s_ini").value.toUpperCase(),mailCc:$("#s_cc").value.trim(),mailSub:$("#s_sub").value,mailBody:$("#s_body").value,recPos:$("#s_recpos").value});LS.set("tsr.settings",settings);LS.set("tsr.equip",[...new Set($("#s_equip").value.split(/\n/).map(eqNorm).filter(x=>x&&!EQ_BUILTIN.includes(x)))]);eqRender();LK.model.setCustom($("#s_models").value.split(/\n/));LK.acc.setCustom($("#s_accs").value.split(/\n/));
  if(!S.svcName)S.svcName=settings.name;if(!S.svcContact)S.svcContact=settings.contact;if(!S.svcEmail)S.svcEmail=settings.email;syncUI();persist()});
 
 /* ============ generate ============ */
